@@ -8,6 +8,7 @@ import which from "which";
 import * as config from "./config";
 import * as github from "./github";
 import { log } from "./log";
+import { forEachLine, logServerLine } from "./server-log";
 import type { ExtensionStatus, LanguageServerStatus } from "./status";
 import { execFile, expandPathVariables } from "./util";
 
@@ -337,6 +338,12 @@ class BufState {
       diagnosticCollectionName: "bufc",
       outputChannel: serverOutputChannel,
       revealOutputChannelOn: lsp.RevealOutputChannelOn.Never,
+      stdioOptions: {
+        stdout: (input, channel) =>
+          forEachLine(input, (line) => channel.info(line)),
+        stderr: (input, channel) =>
+          forEachLine(input, (line) => logServerLine(line, channel)),
+      },
       middleware: {
         // Always configure a hover provider on the client.
         provideHover: async (document, position, token, next) => {
