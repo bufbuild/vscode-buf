@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import type { Readable } from "node:stream";
 import * as semver from "semver";
 import * as vscode from "vscode";
 import * as lsp from "vscode-languageclient/node";
@@ -8,7 +9,6 @@ import which from "which";
 import * as config from "./config";
 import * as github from "./github";
 import { log } from "./log";
-import { forEachLine, logServerLine } from "./server-log";
 import type { ExtensionStatus, LanguageServerStatus } from "./status";
 import { execFile, expandPathVariables } from "./util";
 
@@ -26,7 +26,7 @@ const bufFilename = os.platform() === "win32" ? "buf.exe" : "buf";
  * logs for ease of debugging. We manage this output channel as a global state of the extension
  * so that each time we start/stop the LSP sever, we don't create new output channels.
  */
-let serverOutputChannel: vscode.LogOutputChannel | undefined;
+let serverOutputChannel: vscode.OutputChannel | undefined;
 
 /**
  * A {@link vscode.DocumentSelector} for proto and buf config files.
@@ -297,6 +297,7 @@ class BufState {
       serverOutputChannel = createConsoleOutputChannel("Buf (server)");
       ctx.subscriptions.push(serverOutputChannel);
     }
+    const outputChannel = serverOutputChannel;
     if (this.lspClient) {
       if (
         this._languageServerStatus === "LANGUAGE_SERVER_STARTING" ||
@@ -336,13 +337,10 @@ class BufState {
     const clientOptions: lsp.LanguageClientOptions = {
       documentSelector: bufDocumentSelector,
       diagnosticCollectionName: "bufc",
-      outputChannel: serverOutputChannel,
       revealOutputChannelOn: lsp.RevealOutputChannelOn.Never,
       stdioOptions: {
-        stdout: (input, channel) =>
-          forEachLine(input, (line) => channel.info(line)),
-        stderr: (input, channel) =>
-          forEachLine(input, (line) => logServerLine(line, channel)),
+        stdout: (input) => forwardOutput(input, outputChannel),
+        stderr: (input) => forwardOutput(input, outputChannel),
       },
       middleware: {
         // Always configure a hover provider on the client.
@@ -543,8 +541,8 @@ function getBufArgs() {
 function createConsoleOutputChannel(
   name: string,
   debug?: boolean
-): vscode.LogOutputChannel {
-  const localChannel = vscode.window.createOutputChannel(name, { log: true });
+): vscode.OutputChannel {
+  const localChannel = vscode.window.createOutputChannel(name);
   if (!debug) {
     return localChannel;
   }
@@ -559,4 +557,12 @@ function createConsoleOutputChannel(
       return localChannel.appendLine(line);
     },
   };
+}
+
+/**
+ * A helper function for writing a stream to an output channel, unchanged.
+ */
+function forwardOutput(input: Readable, channel: vscode.OutputChannel): void {
+  input.setEncoding("utf8");
+  input.on("data", (data: string) => channel.append(data));
 }
