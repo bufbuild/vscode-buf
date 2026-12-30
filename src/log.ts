@@ -9,7 +9,7 @@ import * as vscode from "vscode";
  * Log is a global logger for the Buf extension output channel.
  */
 class Log {
-  private readonly output = vscode.window.createOutputChannel("Buf", {
+  readonly output = vscode.window.createOutputChannel("Buf", {
     log: true,
   });
 

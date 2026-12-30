@@ -337,6 +337,7 @@ class BufState {
     const clientOptions: lsp.LanguageClientOptions = {
       documentSelector: bufDocumentSelector,
       diagnosticCollectionName: "bufc",
+      outputChannel: log.output,
       revealOutputChannelOn: lsp.RevealOutputChannelOn.Never,
       stdioOptions: {
         stdout: (input) => forwardOutput(input, outputChannel),
