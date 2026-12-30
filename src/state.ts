@@ -297,7 +297,7 @@ class BufState {
       serverOutputChannel = createConsoleOutputChannel("Buf (server)");
       ctx.subscriptions.push(serverOutputChannel);
     }
-    const outputChannel = serverOutputChannel;
+    const serverChannel = serverOutputChannel;
     if (this.lspClient) {
       if (
         this._languageServerStatus === "LANGUAGE_SERVER_STARTING" ||
@@ -340,8 +340,8 @@ class BufState {
       outputChannel: log.output,
       revealOutputChannelOn: lsp.RevealOutputChannelOn.Never,
       stdioOptions: {
-        stdout: (input) => forwardOutput(input, outputChannel),
-        stderr: (input) => forwardOutput(input, outputChannel),
+        stdout: (input) => forwardOutput(input, serverChannel),
+        stderr: (input) => forwardOutput(input, serverChannel),
       },
       middleware: {
         // Always configure a hover provider on the client.
