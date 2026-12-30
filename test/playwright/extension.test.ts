@@ -554,7 +554,7 @@ extensionTest.describe("lsp", async () => {
     await expect(page.getByRole("button", { name: "check Buf" })).toBeVisible();
     await page.getByText("GetUserRequest", { exact: true }).click();
     await page.keyboard.press("F12");
-    expect(page.locator(".active-line-number")).toContainText("85");
+    await expect(page.locator(".active-line-number")).toContainText("85");
   });
   extensionTest.describe("format on-save", async () => {
     extensionTest.use({

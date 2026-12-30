@@ -25,7 +25,7 @@ const bufFilename = os.platform() === "win32" ? "buf.exe" : "buf";
  * logs for ease of debugging. We manage this output channel as a global state of the extension
  * so that each time we start/stop the LSP sever, we don't create new output channels.
  */
-let serverOutputChannel: vscode.OutputChannel | undefined;
+let serverOutputChannel: vscode.LogOutputChannel | undefined;
 
 /**
  * A {@link vscode.DocumentSelector} for proto and buf config files.
@@ -536,8 +536,8 @@ function getBufArgs() {
 function createConsoleOutputChannel(
   name: string,
   debug?: boolean
-): vscode.OutputChannel {
-  const localChannel = vscode.window.createOutputChannel(name);
+): vscode.LogOutputChannel {
+  const localChannel = vscode.window.createOutputChannel(name, { log: true });
   if (!debug) {
     return localChannel;
   }
