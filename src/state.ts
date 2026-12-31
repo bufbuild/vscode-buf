@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import type { Readable } from "node:stream";
 import * as semver from "semver";
 import * as vscode from "vscode";
 import * as lsp from "vscode-languageclient/node";
@@ -296,6 +297,7 @@ class BufState {
       serverOutputChannel = createConsoleOutputChannel("Buf (server)");
       ctx.subscriptions.push(serverOutputChannel);
     }
+    const serverChannel = serverOutputChannel;
     if (this.lspClient) {
       if (
         this._languageServerStatus === "LANGUAGE_SERVER_STARTING" ||
@@ -335,8 +337,12 @@ class BufState {
     const clientOptions: lsp.LanguageClientOptions = {
       documentSelector: bufDocumentSelector,
       diagnosticCollectionName: "bufc",
-      outputChannel: serverOutputChannel,
+      outputChannel: log.output,
       revealOutputChannelOn: lsp.RevealOutputChannelOn.Never,
+      stdioOptions: {
+        stdout: (input) => forwardOutput(input, serverChannel),
+        stderr: (input) => forwardOutput(input, serverChannel),
+      },
       middleware: {
         // Always configure a hover provider on the client.
         provideHover: async (document, position, token, next) => {
@@ -552,4 +558,12 @@ function createConsoleOutputChannel(
       return localChannel.appendLine(line);
     },
   };
+}
+
+/**
+ * A helper function for writing a stream to an output channel, unchanged.
+ */
+function forwardOutput(input: Readable, channel: vscode.OutputChannel): void {
+  input.setEncoding("utf8");
+  input.on("data", (data: string) => channel.append(data));
 }
